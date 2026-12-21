@@ -46,11 +46,11 @@ If the menu bar item is hidden behind the notch or a full-screen meeting, open Z
 
 ```zsh
 swift build --product zoomstat-cli
-.build/debug/zoomstat-cli              # prints statistics every second
-.build/debug/zoomstat-cli --once       # one complete sample
-.build/debug/zoomstat-cli --json --log # JSON output + CSV/JSON logs
+.build/debug/zoomstat-cli --once
 swift test
 ```
+
+For continuous output, run `.build/debug/zoomstat-cli`. Press Control-C to stop. Add `--json --log` for JSON output and CSV/JSON logs.
 
 ## Project layout
 
@@ -64,7 +64,7 @@ Sources/zoomstat-cli/        Command-line proof of concept
 research/                    Accessibility probes and captured panel fixtures
 ```
 
-If a Zoom update changes the Statistics panel, dump its structure with `research/axdump Settings 14` and update `ZoomUILabels.swift`.
+If a Zoom update changes the Statistics panel, dump its structure with `swift research/axdump.swift Settings 14` and update `ZoomUILabels.swift`.
 
 See [RESEARCH.md](RESEARCH.md) for the investigation.
 
