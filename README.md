@@ -1,51 +1,12 @@
 # ZoomStat
 
-A small macOS menu bar app that shows the live connection statistics of your current Zoom meeting — the same numbers as Zoom's own **Settings → Statistics** panel — so you can keep an eye on the quality you are **sending** without digging through Zoom's settings.
+ZoomStat shows Zoom meeting statistics in the macOS menu bar. Check the video resolution and audio quality you send to other participants.
 
-<p align="center">
-  <img src="docs/popover.png" alt="ZoomStat popover showing sending and receiving statistics for a Zoom meeting" width="310">
-</p>
+## Quick start
 
-The menu bar itself shows a compact summary, for example:
+Use macOS 14 or later and Zoom Workplace for Mac with English labels. Install Xcode or Swift 5.9 or later.
 
-```
-↑3.0M · V↑720p 29fps          Normal profile: send bandwidth, send resolution and fps
-A↑24ms 2ms 0.0%               DJ profile: audio send latency, jitter and packet loss
-```
-
-## Features
-
-- **Sending first.** Bandwidth, audio latency / jitter / loss, and video resolution, frame rate, latency and loss for what you send. Receiving is one click away.
-- **Menu bar profiles.** Pick any combination of 26 values and save them as named profiles (e.g. *Normal* and *DJ*); switch from the popover.
-- **Connection status.** Healthy / Degraded / Poor, judged on what you send by default, with configurable thresholds.
-- **Alerts.** Optional notifications when high latency, jitter, packet loss, low frame rate or high CPU/memory persist for a set time.
-- **Logging.** Optional per-meeting CSV and JSON Lines logs in `~/Library/Application Support/ZoomStat/Logs`.
-- **Lightweight.** About 1% CPU and ~60 MB of memory. No Dock icon; launch at login supported.
-
-## How it works
-
-Zoom doesn't expose meeting statistics through a public local API. ZoomStat reads Zoom's own Statistics panel through the macOS **Accessibility API** and rotates its tabs (Overall, Audio, Video, Screen sharing) about once per second. The Settings window can stay minimized or sit on another display; rotation pauses while you are using it yourself.
-
-It is strictly read-only towards the meeting:
-
-- no code injection, patching or memory access
-- no network interception
-- no OCR or screen capture
-- nothing touches your meeting — ZoomStat only opens Zoom Settings on request, selects Statistics and switches its tabs
-
-CPU, memory, network type, proxy and Zoom version also come from native macOS APIs, so they keep working when the Statistics panel is closed.
-
-Logs contain technical values only — never participant names, chat, audio, video or meeting content.
-
-The investigation behind this approach (logs, databases, sockets, shared memory and more) is documented in [RESEARCH.md](RESEARCH.md).
-
-## Requirements
-
-- macOS 14 Sonoma or later (tested on macOS 15.7, Apple Silicon)
-- Zoom Workplace for Mac (tested with 6.5.7, English UI)
-- Xcode or the Swift 5.9+ toolchain to build
-
-## Install
+If you have a local build in Applications, back it up before you copy the app.
 
 ```zsh
 git clone https://github.com/chicksonspeed/ZoomStat.git
@@ -55,11 +16,29 @@ cp -R build/ZoomStat.app /Applications/
 open /Applications/ZoomStat.app
 ```
 
-Then allow **ZoomStat** under **System Settings → Privacy & Security → Accessibility**.
+1. Allow **ZoomStat** in **System Settings → Privacy & Security → Accessibility**.
+2. Join a Zoom meeting.
+3. From the ZoomStat menu, select **Open Zoom Statistics**.
 
-In a meeting, choose **Open Zoom Statistics** from the ZoomStat menu (or *Read Statistics in Background* in the popover) once; you can minimize the window afterwards.
+Check the menu bar for connection values. Keep the Statistics panel open. You can minimize it.
 
-> **Rebuilding:** without a signing certificate the app is ad-hoc signed, and macOS treats every rebuild as a new app. Remove ZoomStat from the Accessibility list and add it again after each rebuild, or set `ZOOMSTAT_SIGN_IDENTITY` to a code-signing identity so the permission sticks.
+## Features
+
+- **Profiles.** Save different sets of menu bar values.
+- **Alerts.** Set thresholds for latency and packet loss.
+- **Logs.** Save meeting statistics as CSV and JSON Lines.
+
+![ZoomStat showing send and receive rates for a meeting](docs/popover.png)
+
+## Read the menu bar
+
+For example, `V↑720p 29fps` means you send 720p video at 29 frames per second. Select **Receiving** to check incoming data.
+
+## Permissions and logging
+
+ZoomStat uses macOS Accessibility to read the Statistics panel and switch tabs. If you enable logging, check `~/Library/Application Support/ZoomStat/Logs` for files.
+
+Without a signing certificate the app is ad-hoc signed, and macOS treats every rebuild as a new app. Remove ZoomStat from the Accessibility list and add it again after each rebuild, or set `ZOOMSTAT_SIGN_IDENTITY` to a code-signing identity so the permission sticks.
 
 If the menu bar item is hidden behind the notch or a full-screen meeting, open ZoomStat again from Spotlight or Finder to get the same view in a regular window.
 
@@ -67,11 +46,11 @@ If the menu bar item is hidden behind the notch or a full-screen meeting, open Z
 
 ```zsh
 swift build --product zoomstat-cli
-.build/debug/zoomstat-cli              # prints statistics every second
-.build/debug/zoomstat-cli --once       # one complete sample
-.build/debug/zoomstat-cli --json --log # JSON output + CSV/JSON logs
+.build/debug/zoomstat-cli --once
 swift test
 ```
+
+For continuous output, run `.build/debug/zoomstat-cli`. Press Control-C to stop. Add `--json --log` for JSON output and CSV/JSON logs.
 
 ## Project layout
 
@@ -85,7 +64,9 @@ Sources/zoomstat-cli/        Command-line proof of concept
 research/                    Accessibility probes and captured panel fixtures
 ```
 
-If a Zoom update changes the Statistics panel, dump its structure with `research/axdump Settings 14` and update `ZoomUILabels.swift`.
+If a Zoom update changes the Statistics panel, dump its structure with `swift research/axdump.swift Settings 14` and update `ZoomUILabels.swift`.
+
+See [RESEARCH.md](RESEARCH.md) for the investigation.
 
 ## Limitations
 
